@@ -220,8 +220,11 @@ class VgoToolbarView(
         autofillStrip.removeAllViews()
         autofillPinnedHost.removeAllViews()
 
+        // An inflated InlineContentView carries layout params with the size the autofill service
+        // rendered (e.g. 355x72). It cannot measure itself, so replacing them with WRAP_CONTENT
+        // laid the chip out 0 px wide inside the scroll strip and Bitwarden never showed.
         regularViews.forEachIndexed { idx, v ->
-            val lp = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            val lp = LayoutParams(renderedWidth(v), renderedHeight(v)).apply {
                 if (idx > 0) marginStart = dp(6)
             }
             autofillStrip.addView(v, lp)
@@ -229,11 +232,7 @@ class VgoToolbarView(
         if (pinnedView != null) {
             autofillPinnedHost.addView(
                 pinnedView,
-                FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.WRAP_CONTENT,
-                    FrameLayout.LayoutParams.WRAP_CONTENT,
-                    Gravity.CENTER,
-                )
+                FrameLayout.LayoutParams(renderedWidth(pinnedView), renderedHeight(pinnedView), Gravity.CENTER)
             )
             autofillPinnedHost.visibility = VISIBLE
         } else {
@@ -243,6 +242,9 @@ class VgoToolbarView(
         hasInlineAutofill = regularViews.isNotEmpty() || pinnedView != null
         updateCenterVisibility(snapshot = null, vnEnabled = false, activePanel = ActiveAuxPanel.NONE, clipSuggestion = activeClipEntry)
     }
+
+    private fun renderedWidth(v: View): Int = v.layoutParams?.width?.takeIf { it > 0 } ?: LayoutParams.WRAP_CONTENT
+    private fun renderedHeight(v: View): Int = v.layoutParams?.height?.takeIf { it > 0 } ?: LayoutParams.WRAP_CONTENT
 
     fun clearInlineAutofill() {
         if (!hasInlineAutofill) return
