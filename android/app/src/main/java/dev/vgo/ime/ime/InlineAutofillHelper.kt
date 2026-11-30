@@ -108,9 +108,11 @@ object InlineAutofillHelper {
             .setPadding(dp(10), dp(0), dp(10), dp(0))
             .build()
 
+        // Icon-only chip (Bitwarden's pinned button): 8 + 20 (icon) + 8 = 36dp, exactly the spec's
+        // minimum width. With 6dp the chip was stretched to the minimum and the icon sat left.
         val singleIconChipStyle = ViewStyle.Builder()
             .setBackground(bgIcon)
-            .setPadding(dp(6), dp(0), dp(6), dp(0))
+            .setPadding(dp(8), dp(0), dp(8), dp(0))
             .build()
 
         val titleStyle = TextViewStyle.Builder()
@@ -141,17 +143,16 @@ object InlineAutofillHelper {
             .addStyle(style)
             .build()
 
-        val regularSpec = InlinePresentationSpec.Builder(
-            Size(dp(80), dp(34)),
+        // One spec for every suggestion. Android hands spec i to suggestion i (the last spec to
+        // the rest), so a separate small "pinned" spec squeezed a second account into an icon-sized
+        // chip, and a lone pinned icon at index 0 got a wide chip with the icon off-centre.
+        // A single range lets each chip wrap its own content: icon-only ~36dp, text up to 260dp.
+        val spec = InlinePresentationSpec.Builder(
+            Size(dp(36), dp(34)),
             Size(dp(260), dp(40)),
         ).setStyle(stylesBundle).build()
 
-        val pinnedSpec = InlinePresentationSpec.Builder(
-            Size(dp(36), dp(34)),
-            Size(dp(44), dp(40)),
-        ).setStyle(stylesBundle).build()
-
-        return InlineSuggestionsRequest.Builder(listOf(regularSpec, pinnedSpec))
+        return InlineSuggestionsRequest.Builder(listOf(spec))
             .setMaxSuggestionCount(MAX_SUGGESTIONS)
             .build()
     }
