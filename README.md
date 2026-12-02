@@ -1,3 +1,5 @@
+<p align="center"><img src=".github/icon.png" width="128" alt="vgo"></p>
+
 # vgo — bộ gõ tiếng Việt (tự build)
 
 > **Tác giả gốc:** [Peter (@peteronnxsys)](https://github.com/peteronnxsys) —
