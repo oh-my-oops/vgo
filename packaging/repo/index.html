@@ -142,6 +142,23 @@ footer{border-top:1px solid var(--line);padding:2.5rem 0 3.5rem;color:var(--mute
 footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}
 footer .r{margin-left:auto;display:flex;gap:1.25rem}
 footer a:hover{color:var(--text)}
+.more{font-size:1.3rem;margin:2.75rem 0 1rem;letter-spacing:-.01em}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:1rem}
+.app{display:flex;flex-direction:column;padding:1.4rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);
+  transition:border-color .2s ease,transform .2s ease}
+.app:hover{border-color:color-mix(in srgb,var(--teal) 55%,transparent);transform:translateY(-2px)}
+.app .top{display:flex;align-items:center;gap:.9rem}
+.app img{width:54px;height:54px;border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.app h4{margin:0;font-size:1.15rem}
+.app .tag{font:700 .72rem ui-monospace,Menlo,monospace;color:var(--muted)}
+.app p{color:var(--muted);font-size:.95rem;margin:.8rem 0;flex:1}
+.app .cmd{display:block;font-size:.82rem;background:var(--code);color:#dfe6da;border-radius:10px;padding:.55rem .75rem;margin-bottom:.8rem;overflow-x:auto;white-space:nowrap}
+.app .chips{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.9rem}
+.app .chip{font:700 .72rem ui-monospace,Menlo,monospace;padding:.2rem .55rem;border-radius:999px;border:1px solid var(--line);color:#c9cfdd}
+.app .chip.on{border-color:color-mix(in srgb,var(--teal) 60%,transparent);color:var(--lime)}
+.app .links{display:flex;gap:1rem;font-weight:700;font-size:.92rem}
+.app .links a{color:var(--teal)}
+.app.soon-card{border-style:dashed}
 </style>
 </head>
 <body>
@@ -171,7 +188,7 @@ footer a:hover{color:var(--text)}
         <a class="btn primary" href="#install" data-i18n="hero.cta">Install now →</a>
         <a class="btn" href="https://github.com/oh-my-oops" data-i18n="hero.gh">View on GitHub</a>
       </div>
-      <div class="distros"><span>Arch · CachyOS · Manjaro</span><span>Ubuntu 24.04 · 26.04</span><span>Debian 13</span><span>Fedora 45</span></div>
+      <div class="distros"><span>Arch · CachyOS · Manjaro</span><span>Ubuntu 24.04 · 26.04</span><span>Debian 13</span><span>Fedora 45</span><span>macOS · Homebrew</span></div>
     </div>
     <div class="term" aria-hidden="true">
       <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><small>~ · zsh</small></div>
@@ -216,6 +233,7 @@ Packages (1) <span class="v">fcitx5-vgo-0.1.11-1</span>
       <button class="tab" role="tab" aria-selected="true" data-t="arch">Arch / CachyOS</button>
       <button class="tab" role="tab" aria-selected="false" data-t="deb">Ubuntu / Debian</button>
       <button class="tab" role="tab" aria-selected="false" data-t="rpm">Fedora</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="mac">macOS</button>
     </div>
 
     <div class="panel on" id="arch"><div class="code">
@@ -241,6 +259,13 @@ sudo apt update &amp;&amp; sudo apt install fcitx5-vgo</pre></div></div>
       <button class="copy" data-i18n="copy">Copy</button>
 <pre>sudo curl -fsSLo /etc/yum.repos.d/oh-my-oops.repo @URL@/rpm/oh-my-oops.repo
 sudo dnf install fcitx5-vgo</pre></div></div>
+
+    <div class="panel" id="mac"><div class="code">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><small>zsh</small></div>
+      <button class="copy" data-i18n="copy">Copy</button>
+<pre>brew tap oh-my-oops/tap
+brew trust oh-my-oops/tap
+brew install --cask autosync     # or: velox</pre></div></div>
 
     <p class="note" data-i18n="i.note">After installing vgo: run <code>fcitx5 -r -d</code>, then add “vgo” in <code>fcitx5-configtool</code>. Full guide: <a href="https://github.com/oh-my-oops/vgo/blob/main/CAI-DAT.md">CAI-DAT.md</a>.</p>
   </div>
@@ -275,6 +300,29 @@ sudo dnf install fcitx5-vgo</pre></div></div>
           <a class="btn" href="https://github.com/oh-my-oops/vgo/releases/latest" data-i18n="vgo.android">Android APK</a>
           <a class="btn" href="https://github.com/oh-my-oops/vgo" data-i18n="vgo.src">Source</a>
         </div>
+      </div>
+    </div>
+    <h3 class="more" data-i18n="p.more">More apps</h3>
+    <div class="apps">
+      <div class="app">
+        <div class="top"><img src="https://ohmyoops.org/assets/icons/autosync.png" alt=""><div><h4>AutoSync</h4><span class="tag">autosync</span></div></div>
+        <p data-i18n="as.d">Peer-to-peer clipboard sync and file sending between your own devices — no cloud in between.</p>
+        <code class="cmd">brew install --cask autosync</code>
+        <div class="chips"><span class="chip on">macOS · brew</span><span class="chip">deb · rpm · AppImage</span><span class="chip">Windows</span><span class="chip">Android</span></div>
+        <div class="links"><a href="https://github.com/oh-my-oops/auto-sync/releases/latest" data-i18n="dl">Downloads →</a><a href="https://github.com/oh-my-oops/auto-sync" data-i18n="vgo.src">Source</a></div>
+      </div>
+      <div class="app">
+        <div class="top"><img src="https://ohmyoops.org/assets/icons/velox.png" alt=""><div><h4>Velox Desktop</h4><span class="tag">velox</span></div></div>
+        <p data-i18n="vx.d">Desktop app for Velox, the lightweight self-hosted media server for movies and TV.</p>
+        <code class="cmd">brew install --cask velox</code>
+        <div class="chips"><span class="chip on">macOS · brew</span><span class="chip">AppImage</span></div>
+        <div class="links"><a href="https://github.com/oh-my-oops/Velox/releases/latest" data-i18n="dl">Downloads →</a><a href="https://github.com/oh-my-oops/Velox" data-i18n="vgo.src">Source</a></div>
+      </div>
+      <div class="app soon-card">
+        <div class="top"><img src="https://ohmyoops.org/assets/icons/shotr.png" alt=""><div><h4>shotr</h4><span class="tag">shotr</span></div></div>
+        <p data-i18n="sh.d">Screenshot beautifier: capture, annotate, redact, export — all on-device.</p>
+        <div class="chips"><span class="chip" data-i18n="soon">coming soon</span><span class="chip">apt · dnf</span><span class="chip">macOS · brew</span><span class="chip">Windows</span></div>
+        <div class="links"><a href="https://github.com/oh-my-oops/shotr" data-i18n="vgo.src">Source</a></div>
       </div>
     </div>
     <div class="soon" data-i18n="p.soon">🌱 More oh-my-oops projects will land in this same repo — no need to add anything again.</div>
@@ -335,6 +383,10 @@ var VI = {
   'vgo.1':'Bộ gõ tiếng Việt cho fcitx5 — Telex và VNI','vgo.2':'Tự học từ tiếng Anh / tiếng Việt khi gõ, nhớ riêng từng app',
   'vgo.3':'Tự sửa lỗi gõ quen tay sau hai lần','vgo.4':'Không đụng vào ô mật khẩu','vgo.5':'Có bàn phím Android, tự cập nhật trong app',
   'vgo.linux':'Cài trên Linux','vgo.android':'APK Android','vgo.src':'Mã nguồn',
+  'p.more':'App khác','dl':'Tải về →','soon':'sắp có',
+  'as.d':'Đồng bộ clipboard và gửi file trực tiếp giữa các máy của bạn — không qua cloud.',
+  'vx.d':'App desktop cho Velox — media server tự host gọn nhẹ cho phim và TV.',
+  'sh.d':'Làm đẹp ảnh chụp màn hình: chụp, ghi chú, che thông tin, xuất ảnh — tất cả trên máy.',
   'p.soon':'🌱 Các dự án khác của oh-my-oops sẽ lên cùng kho này — không phải thêm gì nữa.',
   's.eyebrow':'Tin cậy','s.title':'Kiểm tra khoá ký','s.sub':'Mọi thứ trong kho đều ký bằng khoá “oh-my-oops packages”. Kiểm tra vân tay khớp trước khi tin.',
   's.dl':'Tải khoá →','s.key':'Khoá ký',
