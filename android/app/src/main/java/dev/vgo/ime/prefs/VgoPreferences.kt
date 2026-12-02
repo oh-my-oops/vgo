@@ -208,6 +208,13 @@ class VgoPreferences(context: Context) {
         prefs.edit().putLong(KEY_LEARNED_REVISION, learnedRevision() + 1L).apply()
     }
 
+    /** Wall-clock ms of the last update check (settings screen only), 0 = never. */
+    fun lastUpdateCheckMs(): Long = prefs.getLong(KEY_LAST_UPDATE_CHECK_MS, 0L)
+
+    fun setLastUpdateCheckMs(ms: Long) {
+        prefs.edit().putLong(KEY_LAST_UPDATE_CHECK_MS, ms).apply()
+    }
+
     fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
         prefs.registerOnSharedPreferenceChangeListener(listener)
     }
@@ -240,5 +247,6 @@ class VgoPreferences(context: Context) {
         private const val KEY_LEARNED_REVISION = "learned_revision"
         private const val KEY_SUGGESTIONS_ENABLED = "suggestions_enabled"
         private const val KEY_AUTO_SUGGESTION_COUNT = "auto_suggestion_count"
+        private const val KEY_LAST_UPDATE_CHECK_MS = "last_update_check_ms"
     }
 }

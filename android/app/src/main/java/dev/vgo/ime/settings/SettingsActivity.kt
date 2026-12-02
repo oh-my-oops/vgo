@@ -1,6 +1,8 @@
 package dev.vgo.ime.settings
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -31,6 +33,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -46,6 +49,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
 import dev.vgo.ime.engine.AssetDataInstaller
 import dev.vgo.ime.engine.InputMethodMode
 import dev.vgo.ime.engine.LearnedCategory
@@ -66,6 +71,9 @@ import dev.vgo.ime.prefs.HwToggleShortcut
 import dev.vgo.ime.prefs.ThemeMode
 import dev.vgo.ime.prefs.VgoPreferences
 import dev.vgo.ime.prefs.VgoSettings
+import dev.vgo.ime.update.UpdateLogic
+import dev.vgo.ime.update.UpdateState
+import dev.vgo.ime.update.UpdateViewModel
 import kotlin.math.roundToInt
 
 class SettingsActivity : ComponentActivity() {
@@ -75,18 +83,35 @@ class SettingsActivity : ComponentActivity() {
         val preferences = VgoPreferences(this)
         val dirs = AssetDataInstaller.ensureInstalled(this)
         val learnedStore = VgoLearnedStore(dirs.userDir)
+        val updater = ViewModelProvider(this)[UpdateViewModel::class.java]
 
         setContent {
             VgoTheme {
                 VgoSettingsApp(
                     preferences = preferences,
                     learnedStore = learnedStore,
+                    updater = updater,
                     onOpenImeSettings = {
                         startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
                     },
                     onShowImePicker = {
                         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
                         imm.showInputMethodPicker()
+                    },
+                    onOpenUnknownSources = {
+                        startActivity(
+                            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+                        )
+                    },
+                    onLaunchInstallConfirm = { intent ->
+                        try {
+                            startActivity(intent)
+                            updater.consumeConfirmIntent()
+                        } catch (e: ActivityNotFoundException) {
+                            updater.onConfirmLaunchFailed()
+                        } catch (e: SecurityException) {
+                            updater.onConfirmLaunchFailed()
+                        }
                     },
                 )
             }
@@ -110,11 +135,19 @@ fun VgoTheme(content: @Composable () -> Unit) {
 private fun VgoSettingsApp(
     preferences: VgoPreferences,
     learnedStore: VgoLearnedStore,
+    updater: UpdateViewModel,
     onOpenImeSettings: () -> Unit,
     onShowImePicker: () -> Unit,
+    onOpenUnknownSources: () -> Unit,
+    onLaunchInstallConfirm: (Intent) -> Unit,
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var settings by remember { mutableStateOf(preferences.read()) }
+
+    // Network only from here (screen opened) or from a button tap; see update/AppUpdater.kt.
+    LaunchedEffect(Unit) { updater.autoCheck() }
+    val confirmIntent = updater.confirmIntent
+    LaunchedEffect(confirmIntent) { confirmIntent?.let(onLaunchInstallConfirm) }
 
     Scaffold { innerPadding ->
         Box(
@@ -161,6 +194,8 @@ private fun VgoSettingsApp(
                         onSettingsChanged = { settings = preferences.read() },
                         onOpenImeSettings = onOpenImeSettings,
                         onShowImePicker = onShowImePicker,
+                        updater = updater,
+                        onOpenUnknownSources = onOpenUnknownSources,
                     )
                 } else {
                     LearnedDataTab(
@@ -180,6 +215,8 @@ private fun MainSettingsTab(
     onSettingsChanged: () -> Unit,
     onOpenImeSettings: () -> Unit,
     onShowImePicker: () -> Unit,
+    updater: UpdateViewModel,
+    onOpenUnknownSources: () -> Unit,
 ) {
     var testText by remember { mutableStateOf("") }
 
@@ -206,6 +243,8 @@ private fun MainSettingsTab(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+
+        UpdateSection(updater = updater, onOpenUnknownSources = onOpenUnknownSources)
 
         // Core vgo engine section
         SectionCard(title = "Kiểu gõ & Lõi vgo") {
@@ -643,6 +682,77 @@ private fun LearnedDataTab(
             },
         )
     }
+}
+
+@Composable
+private fun UpdateSection(
+    updater: UpdateViewModel,
+    onOpenUnknownSources: () -> Unit,
+) {
+    val state = updater.state
+    val busy = state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Installing
+    SectionCard(title = "Cập nhật") {
+        Text("Đang dùng bản ${updater.currentVersion}", style = MaterialTheme.typography.bodyMedium)
+        when (state) {
+            UpdateState.Idle -> Unit
+            UpdateState.Checking -> UpdateNote("Đang kiểm tra…")
+            UpdateState.UpToDate -> UpdateNote("Đang dùng bản mới nhất.")
+            UpdateState.NoRelease -> UpdateNote("Chưa có bản phát hành nào.")
+            is UpdateState.Available -> {
+                val release = state.release
+                Text("Có bản ${release.version}", style = MaterialTheme.typography.titleSmall)
+                val notes = UpdateLogic.notesSnippet(release.notes)
+                if (notes.isNotEmpty()) UpdateNote(notes)
+                if (release.apk != null) {
+                    Button(onClick = { updater.downloadAndInstall(release) }) { Text("Tải và cài") }
+                } else {
+                    UpdateNote("Bản này chưa kèm file APK.")
+                }
+            }
+            is UpdateState.NeedInstallPermission -> {
+                UpdateNote(
+                    "Cần cho phép vgo cài ứng dụng (chỉ dùng để tự cập nhật). " +
+                        "Bật xong quay lại bấm Tải và cài."
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = onOpenUnknownSources) { Text("Mở cài đặt") }
+                    OutlinedButton(onClick = { updater.downloadAndInstall(state.release) }) { Text("Tải và cài") }
+                }
+            }
+            is UpdateState.Downloading -> {
+                val mb = { b: Long -> "%.1f".format(b / 1_048_576.0) }
+                if (state.total > 0) {
+                    LinearProgressIndicator(
+                        progress = { (state.done.toFloat() / state.total).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    UpdateNote("Đang tải bản ${state.release.version}: ${mb(state.done)} / ${mb(state.total)} MB")
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    UpdateNote("Đang tải bản ${state.release.version}: ${mb(state.done)} MB")
+                }
+            }
+            is UpdateState.Installing -> UpdateNote("Đang cài… làm theo hộp thoại của Android.")
+            is UpdateState.Failed -> {
+                Text(state.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                state.release?.takeIf { it.apk != null }?.let { release ->
+                    OutlinedButton(onClick = { updater.downloadAndInstall(release) }) { Text("Thử tải lại") }
+                }
+            }
+        }
+        if (!busy) {
+            OutlinedButton(onClick = { updater.check() }) { Text("Kiểm tra cập nhật") }
+        }
+    }
+}
+
+@Composable
+private fun UpdateNote(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
