@@ -289,7 +289,7 @@ sudo dnf install fcitx5-vgo</pre></div></div>
       <button class="copy" data-i18n="copy">Copy</button>
 <pre>brew tap oh-my-oops/tap
 brew trust oh-my-oops/tap
-brew install --cask autosync     # or: velox</pre></div></div>
+brew install --cask autosync     # or: velox, shotr</pre></div></div>
 
     <p class="note" data-i18n="i.note">After installing vgo: run <code>fcitx5 -r -d</code>, then add “vgo” in <code>fcitx5-configtool</code>. Full guide: <a href="https://github.com/oh-my-oops/vgo/blob/main/CAI-DAT.md">CAI-DAT.md</a>.</p>
   </div>
@@ -342,11 +342,19 @@ brew install --cask autosync     # or: velox</pre></div></div>
         <div class="chips"><span class="chip on">macOS · brew</span><span class="chip">AppImage</span></div>
         <div class="links"><a href="https://github.com/oh-my-oops/Velox/releases/latest" data-i18n="dl">Downloads →</a><a href="https://github.com/oh-my-oops/Velox" data-i18n="vgo.src">Source</a></div>
       </div>
-      <div class="app soon-card">
+      <div class="app">
         <div class="top"><img src="https://ohmyoops.org/assets/icons/shotr.png" alt=""><div><h4>shotr</h4><span class="tag">shotr</span></div></div>
         <p data-i18n="sh.d">Screenshot beautifier: capture, annotate, redact, export — all on-device.</p>
-        <div class="chips"><span class="chip" data-i18n="soon">coming soon</span><span class="chip">apt · dnf</span><span class="chip">macOS · brew</span><span class="chip">Windows</span></div>
-        <div class="links"><a href="https://github.com/oh-my-oops/shotr" data-i18n="vgo.src">Source</a></div>
+        <code class="cmd">sudo apt install shotr</code>
+        <div class="chips"><span class="chip on">apt · dnf</span><span class="chip">macOS · brew</span><span class="chip">Windows</span></div>
+        <div class="links"><a href="https://github.com/oh-my-oops/shotr/releases/latest" data-i18n="dl">Downloads →</a><a href="https://github.com/oh-my-oops/shotr" data-i18n="vgo.src">Source</a></div>
+      </div>
+      <div class="app">
+        <div class="top"><img src="https://ohmyoops.org/assets/icons/nxbackup.png" alt=""><div><h4>nxbackup</h4><span class="tag">nx-backup</span></div></div>
+        <p data-i18n="nx.d">Full-system Linux backup to your NAS: btrfs snapshots + restic, with a tray app.</p>
+        <code class="cmd">sudo apt install nx-backup</code>
+        <div class="chips"><span class="chip on">apt · dnf</span><span class="chip">Linux · btrfs</span></div>
+        <div class="links"><a href="https://github.com/oh-my-oops/nxbackup/releases/latest" data-i18n="dl">Downloads →</a><a href="https://github.com/oh-my-oops/nxbackup" data-i18n="vgo.src">Source</a></div>
       </div>
     </div>
     <div class="soon" data-i18n="p.soon">🌱 More oh-my-oops projects will land in this same repo — no need to add anything again.</div>
@@ -411,6 +419,7 @@ var VI = {
   'as.d':'Đồng bộ clipboard và gửi file trực tiếp giữa các máy của bạn — không qua cloud.',
   'vx.d':'App desktop cho Velox — media server tự host gọn nhẹ cho phim và TV.',
   'sh.d':'Làm đẹp ảnh chụp màn hình: chụp, ghi chú, che thông tin, xuất ảnh — tất cả trên máy.',
+  'nx.d':'Sao lưu toàn bộ máy Linux lên NAS: btrfs snapshot + restic, có app trên khay.',
   'p.soon':'🌱 Các dự án khác của oh-my-oops sẽ lên cùng kho này — không phải thêm gì nữa.',
   's.eyebrow':'Tin cậy','s.title':'Kiểm tra khoá ký','s.sub':'Mọi thứ trong kho đều ký bằng khoá “oh-my-oops packages”. Kiểm tra vân tay khớp trước khi tin.',
   's.dl':'Tải khoá →','s.key':'Khoá ký',
