@@ -378,6 +378,12 @@ class ImeSessionController(
         val boundary = if (text.codePointCount(0, text.length) == 1 && cp >= 0x20 && cp != 0x7F) cp else 0
 
         if (!engine.isEmpty()) {
+            if (policy.isUri && text.length == 1 && text[0] in URI_WORD_ENDS) {
+                val snap = engine.snapshot()
+                if (!snap.showingRaw && snap.raw.isNotEmpty() && snap.raw != snap.display) {
+                    renderWord(bridge, snap.copy(display = snap.raw))
+                }
+            }
             bridge.beginBatchEdit()
             try {
                 if (!isUsingNoUnderline) {
@@ -696,6 +702,7 @@ class ImeSessionController(
         const val KEYCODE_TAB = 61
         const val KEYCODE_SPACE = 62
         const val KEYCODE_ENTER = 66
+        private const val URI_WORD_ENDS = "./:@"
         const val KEYCODE_DEL = 67
         const val KEYCODE_PAGE_UP = 92
         const val KEYCODE_PAGE_DOWN = 93

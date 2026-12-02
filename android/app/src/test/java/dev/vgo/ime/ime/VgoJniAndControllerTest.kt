@@ -444,6 +444,22 @@ class VgoJniAndControllerTest {
     }
 
     @Test
+    fun addressFieldKeepsDomainWordsRawButTypesVietnameseSearch() {
+        val ctrl = newController(VgoSettings())
+        ctrl.onStartInput(EditorPolicy(packageName = "com.android.chrome", isUri = true))
+        val cases = listOf(
+            "nas.thawngho.com" to "nas.thawngho.com",   // "nas" alone would be "ná"
+            "github.com/oh-my-oops" to "github.com/oh-my-oops",
+            "cach lam banh mif " to "cach lam banh mì ",
+        )
+        for ((keys, want) in cases) {
+            val field = FakeAndroidAndRustDeskField()
+            for (ch in keys) ctrl.onSoftText(ch.toString(), field)
+            assertEquals(keys, want, field.localText)
+        }
+    }
+
+    @Test
     fun softTelexDoubleToneKeyUndoesToneLikeUniKey() {
         val ctrl = newController(VgoSettings())
         ctrl.onStartInput(EditorPolicy(packageName = "dev.vgo.test.discuss"))
