@@ -5,6 +5,9 @@
 #include <fstream>
 #include <filesystem>
 #include <set>
+#include <vector>
+#include <chrono>
+#include <cstdio>
 
 #include "learn.hpp"
 
@@ -69,6 +72,78 @@ std::string appPath(const std::string &app) {
     std::string name;
     for (char c : app) name += (std::isalnum((unsigned char)c) || c == '.' || c == '-') ? c : '_';
     return cfgDir() + "/apps/" + name + ".txt";
+}
+
+// Log debug: CHỈ bật khi có file ~/.config/vgo/debug (kiểm lúc nạp addon). Ghi từng
+// phím + app + chế độ + diff + surrounding text vào ~/.config/vgo/debug.log — có ghi
+// cả chữ đã gõ, nên xoá file cờ + log khi xong việc.
+// Không ghi ô mật khẩu/nhạy cảm/terminal (sudo hỏi pass trong terminal, app không báo
+// được), và tự tắt sau 24h kể từ lúc tạo file cờ để không lỡ để log chạy mãi.
+bool g_debug = false;
+bool g_dbgKey = false;   // phím đang xử lý có được log không (dbgOn)
+std::ofstream g_log;
+void dbgInit() {
+    std::error_code ec;
+    auto t = std::filesystem::last_write_time(cfgDir() + "/debug", ec);
+    g_debug = !ec && std::filesystem::file_time_type::clock::now() - t < std::chrono::hours(24);
+    if (g_debug) g_log.open(cfgDir() + "/debug.log", std::ios::app);
+    g_debug = g_debug && g_log;
+}
+bool dbgOn(InputContext *ic) {
+    if (!g_debug) return false;
+    static auto checked = std::chrono::steady_clock::now();
+    if (std::chrono::steady_clock::now() - checked > std::chrono::minutes(1)) {
+        checked = std::chrono::steady_clock::now();
+        std::error_code ec;
+        auto t = std::filesystem::last_write_time(cfgDir() + "/debug", ec);
+        if (ec || std::filesystem::file_time_type::clock::now() - t >= std::chrono::hours(24)) {
+            g_debug = false;
+            g_log.close();
+            return false;
+        }
+    }
+    const auto &f = ic->capabilityFlags();
+    if (f.testAny(CapabilityFlag::PasswordOrSensitive) || f.test(CapabilityFlag::Terminal))
+        return false;
+    // gnome-terminal không báo cờ Terminal (cap đo được: e001000032) -> nhận theo tên app.
+    const std::string &prog = ic->program();
+    for (const char *t : {"terminal", "konsole", "kitty", "alacritty", "wezterm", "foot",
+                          "xterm", "tilix", "terminator", "ptyxis", "ghostty"})
+        if (prog.find(t) != std::string::npos) return false;
+    return true;
+}
+// Mô tả ngắn ô nhập: app, frontend, có surrounding không, text quanh con trỏ.
+std::string dbgIC(InputContext *ic) {
+    char flags[24];
+    snprintf(flags, sizeof flags, "%llx",
+             static_cast<unsigned long long>(static_cast<uint64_t>(ic->capabilityFlags())));
+    std::string s = "prog='" + ic->program() + "' fe=" + std::string(ic->frontendName()) +
+                    " flags=" + flags +
+                    " sur=" + (ic->capabilityFlags().test(CapabilityFlag::SurroundingText) ? "1" : "0");
+    const auto &sur = ic->surroundingText();
+    if (sur.isValid()) {
+        const std::string &t = sur.text();
+        // chỉ lấy ~20 ký tự trước con trỏ cho gọn
+        size_t cur = 0;
+        std::vector<size_t> starts;
+        for (unsigned i = 0; i < sur.cursor() && cur < t.size(); ++i) {
+            starts.push_back(cur);
+            cur += cpLen((unsigned char)t[cur]);
+        }
+        size_t from = starts.size() > 20 ? starts[starts.size() - 20] : 0;
+        s += " cur=" + std::to_string(sur.cursor()) + " anc=" + std::to_string(sur.anchor()) +
+             " before='" + t.substr(from, cur - from) + "'";
+    } else {
+        s += " sur=invalid";
+    }
+    return s;
+}
+template <typename... A>
+void dbg(A &&...a) {
+    if (!g_debug || !g_dbgKey) return;
+    (g_log << ... << a);
+    g_log << "\n";
+    g_log.flush();
 }
 
 // App nền Chromium/Electron (Chrome, VS Code, Slack…) cài đặt surrounding-text
@@ -211,6 +286,7 @@ VgoEngine::VgoEngine(Instance *instance)
     instance_->inputContextManager().registerProperty("vgoState", &factory_);
     loadDictOnce();
     reloadConfig();
+    dbgInit();
 }
 
 constexpr char kConfigFile[] = "conf/vgo.conf";
@@ -239,6 +315,8 @@ void VgoEngine::render(InputContext *ic, VgoState *state) {
         size_t offB = 0;
         int common = commonPrefixCp(state->shown, next, offB);
         int toDelete = cpCount(state->shown) - common;
+        dbg("  render commit: shown='", state->shown, "' next='", next, "' del=", toDelete,
+            " add='", next.substr(offB), "'");
         if (toDelete > 0) {
             // An toàn: KHÔNG xoá quá số ký tự thực có trước con trỏ. Nếu state->shown
             // lệch pha với ô nhập thật (app tự xoá field, cursor nhảy, focus đổi, phím
@@ -247,14 +325,17 @@ void VgoEngine::render(InputContext *ic, VgoState *state) {
             // -> abort -> sập cả GNOME shell. Clamp theo surroundingText: xấu nhất chỉ
             // sót vài ký tự (cosmetic), KHÔNG bao giờ sập session.
             const auto &sur = ic->surroundingText();
-            if (sur.isValid() && toDelete > static_cast<int>(sur.cursor()))
+            if (sur.isValid() && toDelete > static_cast<int>(sur.cursor())) {
+                dbg("  CLAMP del ", toDelete, " -> ", sur.cursor());
                 toDelete = static_cast<int>(sur.cursor());
+            }
             if (toDelete > 0) ic->deleteSurroundingText(-toDelete, toDelete);
         }
         if (offB < next.size()) ic->commitString(next.substr(offB));
         state->shown = next;
         state->usingPreedit = false;
     } else {
+        dbg("  render preedit: '", next, "'");
         state->usingPreedit = true;
         state->shown.clear();
         showPreedit(ic, state);
@@ -282,6 +363,8 @@ void VgoEngine::finalize(InputContext *ic, VgoState *state, uint32_t boundary) {
     // surrounding; preedit = Chromium, xoá text đã commit không tin được).
     state->canRevert = !state->vni && boundary && !state->usingPreedit &&
                        !state->engine.empty() && state->engine.isCorrected();
+    dbg("  finalize: vni=", state->vni, " raw='", state->vni ? state->vniEngine.raw() : state->engine.raw(),
+        "' disp='", state->display(), "' boundary=", boundary, " canRevert=", state->canRevert);
     if (state->canRevert) {
         state->revRaw = state->engine.raw();
         state->revShown = state->engine.display();
@@ -329,9 +412,12 @@ bool VgoEngine::revertCorrection(InputContext *ic, VgoState *state) {
     for (unsigned i = 0; i < sur.cursor() && cur < text.size(); ++i)
         cur += cpLen((unsigned char)text[cur]);
     if (cur < committed.size() ||
-        text.compare(cur - committed.size(), committed.size(), committed) != 0)
+        text.compare(cur - committed.size(), committed.size(), committed) != 0) {
+        dbg("  revert SKIP: '", committed, "' không khớp text trước con trỏ");
         return false;
+    }
     int len = cpCount(committed);
+    dbg("  REVERT: '", committed, "' -> '", state->revRaw + state->revSep, "'");
     ic->deleteSurroundingText(-len, len);
     ic->commitString(state->revRaw + state->revSep);
     state->engine.clearContext();
@@ -345,6 +431,20 @@ void VgoEngine::keyEvent(const InputMethodEntry &, KeyEvent &keyEvent) {
     auto *ic = keyEvent.inputContext();
     auto *state = ic->propertyFor(&factory_);
     Key key = keyEvent.key();
+    // Ô mật khẩu / nhạy cảm (OTP…): không bỏ dấu, không học, không log — phím đi thẳng.
+    if (ic->capabilityFlags().testAny(CapabilityFlag::PasswordOrSensitive)) {
+        state->engine.reset();
+        state->engine.clearContext();
+        state->vniEngine.reset();
+        state->vniEngine.clearContext();
+        state->badRaw.clear();
+        state->shown.clear();
+        state->canRevert = false;
+        g_dbgKey = false;
+        return;
+    }
+    g_dbgKey = dbgOn(ic);
+    dbg("key ", key.toString(), " | ", dbgIC(ic));
     // Hoàn tác tự sửa chỉ dành cho Backspace NGAY sau khi chốt
     if (!key.check(FcitxKey_BackSpace)) state->canRevert = false;
 
