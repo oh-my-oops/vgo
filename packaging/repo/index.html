@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>oh-my-oops packages — signed Linux repo for pacman, apt and dnf</title>
+<meta name="description" content="One signed package repository for Arch, Ubuntu, Debian and Fedora. Add it once, then oh-my-oops software updates with your system.">
+<meta property="og:title" content="oh-my-oops packages">
+<meta property="og:description" content="One signed repo for pacman, apt and dnf. Add it once, update forever.">
+<meta property="og:image" content="https://ohmyoops.org/assets/banner.png">
+<meta name="theme-color" content="#0f1320">
+<link rel="icon" href="https://ohmyoops.org/assets/logo.png">
+<style>
+:root{
+  --bg:#0f1320;--bg2:#141a2b;--card:rgba(255,255,255,.035);--card2:rgba(255,255,255,.06);
+  --line:rgba(255,255,255,.08);--text:#f1f3f9;--muted:#9aa3b8;
+  --lime:#ffc23d;--teal:#f39212;--violet:#ff4d6d;--code:#0b0e18;--radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+  -webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+code{font-family:ui-monospace,"JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;font-size:.9em}
+.wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+.grad{background:linear-gradient(90deg,var(--lime),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:color-mix(in srgb,var(--bg) 72%,transparent);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:1.5rem;height:64px}
+.logo{display:flex;align-items:center;gap:.6rem;font-weight:700;letter-spacing:-.01em}
+.logo img{width:30px;height:30px;border-radius:8px}
+.links{display:flex;gap:1.25rem;margin-left:auto;font-size:.93rem;color:var(--muted)}
+.links a:hover{color:var(--text)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:2px;font-size:.8rem;font-weight:700}
+.lang button{appearance:none;border:0;background:none;color:var(--muted);padding:.25rem .6rem;border-radius:999px;cursor:pointer;font:inherit}
+.lang button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+@media (max-width:720px){.links{display:none}.lang{margin-left:auto}}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:5.5rem 0 4.5rem}
+.glow{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(38rem 24rem at 15% 20%,rgba(255,194,61,.22),transparent 60%),
+             radial-gradient(36rem 22rem at 90% 0%,rgba(243,146,18,.2),transparent 60%),
+             radial-gradient(30rem 20rem at 60% 100%,rgba(255,77,109,.16),transparent 60%)}
+.gridbg{position:absolute;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:48px 48px;mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 75%)}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.05fr 1fr;gap:3rem;align-items:center}
+@media (max-width:900px){.hero .wrap{grid-template-columns:1fr}}
+.pill{display:inline-flex;align-items:center;gap:.5rem;padding:.3rem .8rem .3rem .4rem;border:1px solid var(--line);
+  border-radius:999px;background:var(--card);font-size:.85rem;color:var(--muted)}
+.pill b{background:linear-gradient(90deg,var(--lime),var(--teal));color:#14110a;border-radius:999px;padding:.05rem .55rem;font-size:.75rem}
+h1{font-size:clamp(2.4rem,5.4vw,4rem);line-height:1.04;letter-spacing:-.035em;margin:1.1rem 0 1rem}
+.lead{font-size:1.15rem;color:var(--muted);max-width:34rem;margin:0}
+.cta{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2rem}
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.8rem 1.3rem;border-radius:12px;font-weight:700;
+  border:1px solid var(--line);background:var(--card2);transition:transform .15s ease,box-shadow .15s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{border:0;color:#14110a;background:linear-gradient(135deg,var(--lime),var(--teal));
+  box-shadow:0 10px 30px rgba(243,146,18,.25)}
+.distros{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;margin-top:2rem;color:var(--muted);font-size:.9rem}
+.distros span::before{content:"✓ ";color:var(--teal);font-weight:700}
+
+/* terminal */
+.term{border-radius:var(--radius);background:var(--code);border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(255,194,61,.06);overflow:hidden;transform:perspective(1200px) rotateY(-4deg)}
+@media (max-width:900px){.term{transform:none}}
+.bar{display:flex;align-items:center;gap:.45rem;padding:.7rem .95rem;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02)}
+.dot{width:11px;height:11px;border-radius:50%;background:#ff5f57}.dot:nth-child(2){background:#febc2e}.dot:nth-child(3){background:#28c840}
+.bar small{margin-left:.6rem;color:#7f8a7a;font:600 .78rem ui-monospace,Menlo,monospace}
+pre{margin:0;padding:1.1rem 1.2rem 1.3rem;overflow-x:auto;color:#dfe6da;
+  font:13.5px/1.75 ui-monospace,"JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace}
+.p{color:#4ade80}.g{color:#ffc23d}.m{color:#7f8a7a}.v{color:#b3a8ff}
+.cursor{display:inline-block;width:8px;height:1.05em;vertical-align:-2px;background:#ffc23d;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* sections */
+section{padding:5rem 0;border-top:1px solid var(--line)}
+.eyebrow{font:700 .78rem ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+h2{font-size:clamp(1.8rem,3.4vw,2.5rem);letter-spacing:-.025em;line-height:1.15;margin:.5rem 0 .75rem}
+.sub{color:var(--muted);max-width:40rem;margin:0 0 2.25rem;font-size:1.05rem}
+
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(14.5rem,1fr));gap:1rem}
+.feat{padding:1.5rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);
+  transition:border-color .2s ease,transform .2s ease}
+.feat:hover{border-color:color-mix(in srgb,var(--teal) 55%,transparent);transform:translateY(-2px)}
+.ic{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;font-size:1.25rem;margin-bottom:1rem;
+  background:linear-gradient(135deg,rgba(255,194,61,.18),rgba(243,146,18,.18));border:1px solid var(--line)}
+.feat h3{margin:0 0 .35rem;font-size:1.05rem}
+.feat p{margin:0;color:var(--muted);font-size:.95rem}
+
+/* install */
+.tabs{display:inline-flex;gap:.35rem;padding:.35rem;border:1px solid var(--line);border-radius:14px;background:var(--card);max-width:100%;overflow-x:auto}
+.tab{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;padding:.6rem 1.1rem;border-radius:10px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected=true]{background:var(--text);color:var(--bg)}
+.panel{display:none;margin-top:1.1rem}
+.panel.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.code{position:relative;border-radius:var(--radius);background:var(--code);border:1px solid rgba(255,255,255,.08);overflow:hidden}
+.copy{position:absolute;top:.5rem;right:.6rem;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);
+  color:#d5dccf;font:700 .78rem system-ui,sans-serif;padding:.35rem .75rem;border-radius:8px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.12)}
+.copy.done{color:#ffc23d;border-color:#ffc23d}
+.note{color:var(--muted);font-size:.93rem;margin-top:1rem}
+.note a{color:var(--teal)}
+
+/* showcase */
+.show{display:grid;grid-template-columns:auto 1fr;gap:2.5rem;align-items:center;padding:2.5rem;border-radius:24px;
+  border:1px solid var(--line);background:
+  radial-gradient(30rem 16rem at 0% 0%,rgba(255,194,61,.14),transparent 70%),
+  radial-gradient(30rem 16rem at 100% 100%,rgba(243,146,18,.12),transparent 70%),var(--card)}
+@media (max-width:760px){.show{grid-template-columns:1fr;padding:1.6rem}}
+.kiwi{width:150px;height:150px;border-radius:32px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#f4f6e8,#dfe5c2);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.kiwi svg{width:110px;height:110px}
+.show h3{font-size:1.8rem;margin:0;letter-spacing:-.02em}
+.show .pkg{color:var(--teal);font-size:.95rem}
+.show ul{list-style:none;padding:0;margin:1rem 0 1.4rem;display:grid;gap:.45rem}
+.show li{color:var(--muted)}
+.show li::before{content:"→ ";color:var(--lime);font-weight:700}
+.soon{margin-top:1rem;padding:1rem 1.25rem;border:1px dashed var(--line);border-radius:var(--radius);color:var(--muted);font-size:.95rem}
+
+/* trust */
+.fpr{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;padding:1.25rem 1.5rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.fpr code{font-weight:700;font-size:1rem;letter-spacing:.04em;word-break:break-all}
+.fpr a{margin-left:auto;font-weight:700;color:var(--teal)}
+
+/* faq */
+details{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:1rem 1.25rem;margin-bottom:.75rem}
+summary{cursor:pointer;font-weight:700;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";float:right;color:var(--muted);font-weight:400}
+details[open] summary::after{content:"–"}
+details p,details pre{margin:.75rem 0 0;color:var(--muted)}
+details pre{background:var(--code);border-radius:10px;color:#dfe6da;padding:.8rem 1rem}
+
+footer{border-top:1px solid var(--line);padding:2.5rem 0 3.5rem;color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}
+footer .r{margin-left:auto;display:flex;gap:1.25rem}
+footer a:hover{color:var(--text)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#"><img src="https://ohmyoops.org/assets/logo.png" alt="">oh-my-oops</a>
+    <div class="links">
+      <a href="#features" data-i18n="nav.features">Features</a>
+      <a href="#install" data-i18n="nav.install">Install</a>
+      <a href="#packages" data-i18n="nav.packages">Packages</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/oh-my-oops">GitHub</a>
+    </div>
+    <div class="lang"><button data-lang="en">EN</button><button data-lang="vi">VI</button></div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="glow"></div><div class="gridbg"></div>
+  <div class="wrap">
+    <div>
+      <span class="pill"><b data-i18n="hero.pill">NEW</b><span data-i18n="hero.pilltext">vgo is now one command away</span></span>
+      <h1 data-i18n="hero.title">Add once.<br><span class="grad">Update forever.</span></h1>
+      <p class="lead" data-i18n="hero.lead">One signed repository for pacman, apt and dnf. Add it a single time and oh-my-oops software upgrades together with the rest of your system.</p>
+      <div class="cta">
+        <a class="btn primary" href="#install" data-i18n="hero.cta">Install now →</a>
+        <a class="btn" href="https://github.com/oh-my-oops" data-i18n="hero.gh">View on GitHub</a>
+      </div>
+      <div class="distros"><span>Arch · CachyOS · Manjaro</span><span>Ubuntu 24.04 · 26.04</span><span>Debian 13</span><span>Fedora 45</span></div>
+    </div>
+    <div class="term" aria-hidden="true">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><small>~ · zsh</small></div>
+<pre><span class="p">$</span> sudo pacman -Syu
+<span class="m">:: Synchronizing package databases...</span>
+ core           <span class="m">is up to date</span>
+ extra          <span class="m">is up to date</span>
+ <span class="g">oh-my-oops</span>     2.1 KiB  <span class="m">[####################] 100%</span>
+<span class="m">:: Starting full system upgrade...</span>
+Packages (1) <span class="v">fcitx5-vgo-0.1.11-1</span>
+<span class="m">(1/1) checking keys in keyring       [######] 100%</span>
+<span class="m">(1/1) checking package integrity    [######] 100%</span>
+<span class="m">(1/1) upgrading</span> <span class="g">fcitx5-vgo</span>          <span class="m">[######] 100%</span>
+<span class="p">$</span> <span class="cursor"></span></pre>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section id="features">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="f.eyebrow">Why this repo</div>
+    <h2 data-i18n="f.title">Packages the way your distro expects them</h2>
+    <p class="sub" data-i18n="f.sub">No curl-pipe-bash installers, no manual downloads. Your package manager does the work, and verifies every step.</p>
+    <div class="features">
+      <div class="feat"><div class="ic">📦</div><h3 data-i18n="f1.t">One repo, three managers</h3><p data-i18n="f1.d">pacman, apt and dnf all served from the same place, with the same software.</p></div>
+      <div class="feat"><div class="ic">🔐</div><h3 data-i18n="f2.t">Signed end to end</h3><p data-i18n="f2.d">Every index is GPG-signed. A tampered repo is rejected by your package manager before anything installs.</p></div>
+      <div class="feat"><div class="ic">⚡</div><h3 data-i18n="f3.t">Updates with your system</h3><p data-i18n="f3.d">New releases arrive through <code>pacman -Syu</code>, <code>apt upgrade</code> or <code>dnf upgrade</code> — nothing extra to remember.</p></div>
+      <div class="feat"><div class="ic">🧪</div><h3 data-i18n="f4.t">Built per distro, tested</h3><p data-i18n="f4.d">Each package is compiled inside that distro's own container and installed for real before it is published.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="i.eyebrow">Get started</div>
+    <h2 data-i18n="i.title">Install in under a minute</h2>
+    <p class="sub" data-i18n="i.sub">Pick your system, copy, paste into a terminal. That's it — future updates come on their own.</p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-t="arch">Arch / CachyOS</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="deb">Ubuntu / Debian</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="rpm">Fedora</button>
+    </div>
+
+    <div class="panel on" id="arch"><div class="code">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><small>bash</small></div>
+      <button class="copy" data-i18n="copy">Copy</button>
+<pre>curl -fsSLo /tmp/oh-my-oops.asc @URL@/oh-my-oops.asc
+sudo pacman-key --add /tmp/oh-my-oops.asc
+sudo pacman-key --lsign-key @FPR@
+printf '\n[oh-my-oops]\nServer = @URL@/arch/$arch\n' | sudo tee -a /etc/pacman.conf
+sudo pacman -Sy fcitx5-vgo</pre></div></div>
+
+    <div class="panel" id="deb"><div class="code">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><small>bash</small></div>
+      <button class="copy" data-i18n="copy">Copy</button>
+<pre>sudo install -d /etc/apt/keyrings
+curl -fsSL @URL@/oh-my-oops.gpg | sudo tee /etc/apt/keyrings/oh-my-oops.gpg &gt;/dev/null
+echo "deb [signed-by=/etc/apt/keyrings/oh-my-oops.gpg] @URL@/apt $(. /etc/os-release; echo $VERSION_CODENAME) main" \
+  | sudo tee /etc/apt/sources.list.d/oh-my-oops.list
+sudo apt update &amp;&amp; sudo apt install fcitx5-vgo</pre></div></div>
+
+    <div class="panel" id="rpm"><div class="code">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><small>bash</small></div>
+      <button class="copy" data-i18n="copy">Copy</button>
+<pre>sudo curl -fsSLo /etc/yum.repos.d/oh-my-oops.repo @URL@/rpm/oh-my-oops.repo
+sudo dnf install fcitx5-vgo</pre></div></div>
+
+    <p class="note" data-i18n="i.note">After installing vgo: run <code>fcitx5 -r -d</code>, then add “vgo” in <code>fcitx5-configtool</code>. Full guide: <a href="https://github.com/oh-my-oops/vgo/blob/main/CAI-DAT.md">CAI-DAT.md</a>.</p>
+  </div>
+</section>
+
+<section id="packages">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="p.eyebrow">In the repo</div>
+    <h2 data-i18n="p.title">Open-source software by oh-my-oops</h2>
+    <p class="sub" data-i18n="p.sub">Small tools we use every day, packaged properly.</p>
+
+    <div class="show">
+      <div class="kiwi">
+        <svg viewBox="2 3 62 62" role="img" aria-label="vgo kiwi">
+          <path fill="#B7C064" stroke="#333B22" stroke-width="2.3" stroke-linejoin="round" d="M4 39Q8 18 26 18Q32 18 35 20Q40 12 47 15Q53 17 53 25L62 39L49 33Q45 43 34 47L34 54H28L27 48H22L19 54H13L15 46Q7 45 4 39Z"/>
+          <path fill="#333B22" d="M11 36Q18 35 31 26Q28 40 15 40Z"/>
+          <circle cx="46" cy="23" r="2.7" fill="#333B22"/>
+        </svg>
+      </div>
+      <div>
+        <h3>vgo</h3>
+        <code class="pkg">fcitx5-vgo</code>
+        <ul>
+          <li data-i18n="vgo.1">Vietnamese input for fcitx5 — Telex and VNI</li>
+          <li data-i18n="vgo.2">Learns English vs. Vietnamese words as you type, per app</li>
+          <li data-i18n="vgo.3">Fixes your habitual typos after seeing them twice</li>
+          <li data-i18n="vgo.4">Stays out of password fields</li>
+          <li data-i18n="vgo.5">Android keyboard with built-in updates</li>
+        </ul>
+        <div class="cta" style="margin-top:0">
+          <a class="btn primary" href="#install" data-i18n="vgo.linux">Install on Linux</a>
+          <a class="btn" href="https://github.com/oh-my-oops/vgo/releases/latest" data-i18n="vgo.android">Android APK</a>
+          <a class="btn" href="https://github.com/oh-my-oops/vgo" data-i18n="vgo.src">Source</a>
+        </div>
+      </div>
+    </div>
+    <div class="soon" data-i18n="p.soon">🌱 More oh-my-oops projects will land in this same repo — no need to add anything again.</div>
+  </div>
+</section>
+
+<section id="security">
+  <div class="wrap">
+    <div class="eyebrow" data-i18n="s.eyebrow">Trust</div>
+    <h2 data-i18n="s.title">Verify the signing key</h2>
+    <p class="sub" data-i18n="s.sub">Everything in this repo is signed by the “oh-my-oops packages” key. Check that the fingerprint matches before you trust it.</p>
+    <div class="fpr">🔑 <code>@FP@</code><a href="oh-my-oops.asc" data-i18n="s.dl">Download key →</a></div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="eyebrow">FAQ</div>
+    <h2 data-i18n="q.title">Questions</h2>
+    <details><summary data-i18n="q1.q">My distro isn't listed. Can I still use it?</summary>
+      <p data-i18n="q1.a">Packages are built against each distro's own fcitx5, so they can't be mixed. On other distros, grab the source tarball from GitHub Releases and build it — it takes a minute.</p></details>
+    <details><summary data-i18n="q2.q">What about the AUR?</summary>
+      <p data-i18n="q2.a">An AUR package (<code>fcitx5-vgo</code>) is coming. Until then, this repo gives Arch users prebuilt, signed packages.</p></details>
+    <details><summary data-i18n="q3.q">How do I remove the repo?</summary>
+<pre>sudo sed -i '/\[oh-my-oops\]/,+1d' /etc/pacman.conf          # Arch
+sudo rm /etc/apt/sources.list.d/oh-my-oops.list             # Ubuntu / Debian
+sudo rm /etc/yum.repos.d/oh-my-oops.repo                    # Fedora</pre></details>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© oh-my-oops</span>
+    <div class="r"><a href="https://github.com/oh-my-oops">GitHub</a><a href="https://github.com/oh-my-oops/vgo">vgo</a><a href="oh-my-oops.asc" data-i18n="s.key">Signing key</a></div>
+  </div>
+</footer>
+
+<script>
+var VI = {
+  'nav.features':'Tính năng','nav.install':'Cài đặt','nav.packages':'Phần mềm',
+  'hero.pill':'MỚI','hero.pilltext':'Cài vgo chỉ bằng một lệnh',
+  'hero.title':'Thêm một lần.<br><span class="grad">Cập nhật mãi mãi.</span>',
+  'hero.lead':'Một kho phần mềm có chữ ký cho pacman, apt và dnf. Thêm kho đúng một lần, phần mềm oh-my-oops sẽ tự lên bản mới cùng hệ thống.',
+  'hero.cta':'Cài ngay →','hero.gh':'Xem trên GitHub',
+  'f.eyebrow':'Vì sao dùng kho này','f.title':'Cài đúng kiểu distro của bạn',
+  'f.sub':'Không cần chạy script lạ, không phải tải tay. Trình quản lý gói lo hết và kiểm tra từng bước.',
+  'f1.t':'Một kho, ba trình quản lý gói','f1.d':'pacman, apt và dnf cùng lấy từ một nơi, cùng một phần mềm.',
+  'f2.t':'Ký số đầy đủ','f2.d':'Mọi chỉ mục đều ký GPG. Kho bị sửa trái phép thì trình quản lý gói từ chối trước khi cài.',
+  'f3.t':'Cập nhật cùng hệ thống','f3.d':'Bản mới tới qua <code>pacman -Syu</code>, <code>apt upgrade</code> hay <code>dnf upgrade</code> — không cần nhớ thêm gì.',
+  'f4.t':'Build riêng từng distro, có cài thử','f4.d':'Mỗi gói được build trong container của chính distro đó và cài thử thật trước khi đăng.',
+  'i.eyebrow':'Bắt đầu','i.title':'Cài trong chưa đầy một phút',
+  'i.sub':'Chọn hệ điều hành, copy, dán vào terminal. Xong — các bản sau tự tới.',
+  'copy':'Copy',
+  'i.note':'Cài xong vgo: chạy <code>fcitx5 -r -d</code>, rồi thêm “vgo” trong <code>fcitx5-configtool</code>. Hướng dẫn đầy đủ: <a href="https://github.com/oh-my-oops/vgo/blob/main/CAI-DAT.md">CAI-DAT.md</a>.',
+  'p.eyebrow':'Trong kho','p.title':'Phần mềm nguồn mở của oh-my-oops','p.sub':'Những công cụ nhỏ tụi mình dùng hằng ngày, đóng gói tử tế.',
+  'vgo.1':'Bộ gõ tiếng Việt cho fcitx5 — Telex và VNI','vgo.2':'Tự học từ tiếng Anh / tiếng Việt khi gõ, nhớ riêng từng app',
+  'vgo.3':'Tự sửa lỗi gõ quen tay sau hai lần','vgo.4':'Không đụng vào ô mật khẩu','vgo.5':'Có bàn phím Android, tự cập nhật trong app',
+  'vgo.linux':'Cài trên Linux','vgo.android':'APK Android','vgo.src':'Mã nguồn',
+  'p.soon':'🌱 Các dự án khác của oh-my-oops sẽ lên cùng kho này — không phải thêm gì nữa.',
+  's.eyebrow':'Tin cậy','s.title':'Kiểm tra khoá ký','s.sub':'Mọi thứ trong kho đều ký bằng khoá “oh-my-oops packages”. Kiểm tra vân tay khớp trước khi tin.',
+  's.dl':'Tải khoá →','s.key':'Khoá ký',
+  'q.title':'Câu hỏi thường gặp',
+  'q1.q':'Distro của tôi không có trong danh sách?','q1.a':'Gói build theo đúng bản fcitx5 của từng distro nên không dùng chéo được. Distro khác: tải mã nguồn ở GitHub Releases rồi build — mất khoảng một phút.',
+  'q2.q':'Còn AUR thì sao?','q2.a':'Gói AUR (<code>fcitx5-vgo</code>) đang tới. Trong lúc chờ, kho này đã có gói build sẵn, có chữ ký cho Arch.',
+  'q3.q':'Gỡ kho thế nào?'
+};
+var EN = {};
+document.querySelectorAll('[data-i18n]').forEach(function (el) { EN[el.dataset.i18n] = el.innerHTML; });
+function setLang(l) {
+  var d = l === 'vi' ? VI : EN;
+  document.querySelectorAll('[data-i18n]').forEach(function (el) { var k = el.dataset.i18n; if (d[k] != null) el.innerHTML = d[k]; });
+  document.documentElement.lang = l;
+  document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === l); });
+  try { localStorage.setItem('lang', l); } catch (e) {}
+}
+document.querySelectorAll('.lang button').forEach(function (b) { b.onclick = function () { setLang(b.dataset.lang); }; });
+var saved = null; try { saved = localStorage.getItem('lang'); } catch (e) {}
+setLang(saved || ((navigator.language || '').toLowerCase().indexOf('vi') === 0 ? 'vi' : 'en'));
+
+document.querySelectorAll('.tab').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.tab').forEach(function (x) { x.setAttribute('aria-selected', x === b); });
+    document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('on', p.id === b.dataset.t); });
+  });
+});
+document.querySelectorAll('.copy').forEach(function (b) {
+  b.addEventListener('click', function () {
+    navigator.clipboard.writeText(b.parentNode.querySelector('pre').innerText).then(function () {
+      var t = b.textContent; b.textContent = '✓'; b.classList.add('done');
+      setTimeout(function () { b.textContent = t; b.classList.remove('done'); }, 1500);
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -13,6 +13,7 @@ if [[ -e bin/libvgo.so ]]; then
   rmf /usr/share/fcitx5/addon/vgo.conf
   rmf /usr/share/fcitx5/inputmethod/vgo.conf
   rmf "$ICONS/fcitx-vgo.svg"
+  rmf "$ICONS/org.fcitx.Fcitx5.fcitx-vgo.svg"
   rmf /usr/share/vgo
 fi
 if [[ -e bin/libvgo-vni.so ]]; then

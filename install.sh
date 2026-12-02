@@ -28,7 +28,9 @@ if [[ -e bin/libvgo.so ]]; then
   sudo install -m 644 bin/libvgo.so "$LIBDIR/libvgo.so"
   sudo install -m 644 fcitx5/vgo-addon.conf /usr/share/fcitx5/addon/vgo.conf
   sudo install -m 644 fcitx5/vgo.conf /usr/share/fcitx5/inputmethod/vgo.conf
-  sudo install -m 644 fcitx5/vgo.svg "$ICONS/fcitx-vgo.svg"
+  # KDE tra "fcitx-vgo" ra icon "fcitx" của Breeze -> dùng tên org.fcitx.Fcitx5.*
+  sudo install -m 644 fcitx5/vgo.svg "$ICONS/org.fcitx.Fcitx5.fcitx-vgo.svg"
+  sudo rm -f "$ICONS/fcitx-vgo.svg"
   sudo install -d /usr/share/vgo
   sudo install -m 644 data/en-base.txt data/vn-base.txt data/bigram-base.txt \
        data/vn-syllables.txt /usr/share/vgo/
