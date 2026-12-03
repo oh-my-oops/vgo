@@ -1,7 +1,7 @@
 # Maintainer: Hồ Thái Thăng (github.com/thangho98)
 # Bản gốc của gói AUR fcitx5-vgo. scripts/release.sh tự điền pkgver + sha256sums rồi đẩy lên AUR.
 pkgname=fcitx5-vgo
-pkgver=0.1.8
+pkgver=0.1.10
 pkgrel=1
 pkgdesc="Vietnamese input method for fcitx5 (Telex + VNI, auto English/Vietnamese, self-learning)"
 arch=('x86_64' 'aarch64')
