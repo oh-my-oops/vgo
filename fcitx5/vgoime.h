@@ -43,6 +43,8 @@ public:
     bool empty() const { return vni ? vniEngine.empty() : engine.empty(); }
     std::string display() const { return vni ? vniEngine.display() : engine.display(); }
     std::string shown;          // text đã commit cho từ đang gõ (chế độ surrounding)
+    std::string prevShown;      // shown của lần render trước (resync khi Chrome nuốt cả lần thay)
+    bool resynced = false;      // từ đang gõ đã resync 1 lần -> không resync nữa
     bool usingPreedit = false;  // true nếu ô này phải fallback preedit
     // Từ vừa chốt là bản tự sửa -> Backspace NGAY sau đó trả lại phím thô
     // (như LatinIME InputLogic.revertCommit). Phím khác bất kỳ -> hết hiệu lực.
