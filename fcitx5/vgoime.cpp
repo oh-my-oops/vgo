@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <set>
 #include <vector>
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 
@@ -154,6 +155,69 @@ bool isChromiumApp(const std::string &prog) {
     auto has = [&](const char *s) { return p.find(s) != std::string::npos; };
     return has("chrom") || has("electron") || has("slack") ||
            has("discord") || has("code");
+}
+// GNOME Wayland: Chromium/Electron chạy --enable-wayland-ime đi qua text-input của
+// mutter, tới fcitx5 bằng frontend ibus và KHÔNG có tên app (program() rỗng), nên
+// isChromiumApp() không bắt được. App GTK/terminal đi frontend dbus và có tên.
+bool isChromiumIC(InputContext *ic) {
+    const std::string &prog = ic->program();
+    if (prog.empty() && std::string(ic->frontendName()) == "ibus") return true;
+    return isChromiumApp(prog);
+}
+// Chromium/Electron trên GNOME Wayland thỉnh thoảng bỏ qua commitString — có khi cả
+// lần thay (xoá + thêm): "co"->"cò" mà ô vẫn "co". Log: surrounding đúng với ô 105/108
+// lần lệch, chỉ 1 lần chậm nhịp. Trước khi xoá theo diff, nếu chữ trước con trỏ không
+// khớp state->shown thì lấy theo cái ô đang thật sự có: tiền tố của shown (đuôi bị rớt)
+// hoặc prevShown / tiền tố của nó (rớt cả lần thay) — chọn chuỗi DÀI nhất còn khớp, để
+// không xoá nhầm chữ của từ trước ("cáo"+i ra "aói") hay nhân chữ ("co"+fg ra "ccofg").
+void resyncShown(InputContext *ic, VgoState *state) {
+    const auto &sur = ic->surroundingText();
+    if (!sur.isValid() || sur.cursor() != sur.anchor() || state->shown.empty()) return;
+    const std::string &text = sur.text();
+    size_t cur = 0;
+    for (unsigned i = 0; i < sur.cursor() && cur < text.size(); ++i)
+        cur += cpLen((unsigned char)text[cur]);
+    auto endsWith = [&](const std::string &w) {
+        return w.size() <= cur && text.compare(cur - w.size(), w.size(), w) == 0;
+    };
+    if (endsWith(state->shown)) return;
+    // Mỗi từ chỉ resync 1 lần: vừa resync mà vẫn lệch thì nhiều khả năng surrounding đang
+    // chậm nhịp (log "Group": resync lần 2 lùi về rỗng, gửi lại cả từ -> rối thêm).
+    if (state->resynced) {
+        dbg("  RESYNC skip (đã resync trong từ này)");
+        return;
+    }
+    state->resynced = true;
+    // Lần render trước là THAY chữ (xoá + thêm: "bi"->"bị") mà ô vẫn báo chữ cũ: log cho
+    // thấy thường là lệnh xoá đã chạy, chữ mới bị bỏ, surrounding chưa kịp cập nhật
+    // (6/8 lần) -> ô thật đang giữ phần chung ("b"). Tin surrounding ở đây ra "bjh".
+    const std::string &prev = state->prevShown;
+    if (!prev.empty() && state->shown.compare(0, prev.size(), prev) != 0 && endsWith(prev)) {
+        size_t offB = 0;
+        commonPrefixCp(state->shown, prev, offB);
+        std::string common = prev.substr(0, offB);
+        dbg("  RESYNC(thay) shown '", state->shown, "' -> '", common, "'");
+        state->shown = common;
+        return;
+    }
+    // Ứng viên: mọi tiền tố (theo code point) của shown và prevShown, dài trước.
+    std::vector<std::string> cand;
+    for (const std::string *w : {&state->shown, &state->prevShown}) {
+        for (size_t i = w->size(); ; ) {
+            cand.push_back(w->substr(0, i));
+            if (i == 0) break;
+            do { --i; } while (i > 0 && ((unsigned char)(*w)[i] & 0xC0) == 0x80);
+        }
+    }
+    std::stable_sort(cand.begin(), cand.end(),
+                     [](const std::string &a, const std::string &b) { return a.size() > b.size(); });
+    for (const std::string &c : cand) {
+        if (endsWith(c)) {
+            dbg("  RESYNC shown '", state->shown, "' -> '", c, "'");
+            state->shown = c;
+            return;
+        }
+    }
 }
 
 bool g_dictLoaded = false;
@@ -312,6 +376,8 @@ void VgoEngine::render(InputContext *ic, VgoState *state) {
     bool canCommit = ic->capabilityFlags().test(CapabilityFlag::SurroundingText) &&
                      (!isChromiumApp(ic->program()) || *config_.chromiumNoPreedit);
     if (canCommit) {
+        if (state->shown.empty()) state->resynced = false;   // từ mới
+        if (isChromiumIC(ic)) resyncShown(ic, state);
         size_t offB = 0;
         int common = commonPrefixCp(state->shown, next, offB);
         int toDelete = cpCount(state->shown) - common;
@@ -332,6 +398,7 @@ void VgoEngine::render(InputContext *ic, VgoState *state) {
             if (toDelete > 0) ic->deleteSurroundingText(-toDelete, toDelete);
         }
         if (offB < next.size()) ic->commitString(next.substr(offB));
+        state->prevShown = state->shown;
         state->shown = next;
         state->usingPreedit = false;
     } else {
@@ -444,7 +511,13 @@ void VgoEngine::keyEvent(const InputMethodEntry &, KeyEvent &keyEvent) {
         return;
     }
     g_dbgKey = dbgOn(ic);
-    dbg("key ", key.toString(), " | ", dbgIC(ic));
+    if (g_dbgKey) {   // dt = ms từ phím trước (đo gõ nhanh có làm Chrome báo surrounding chậm)
+        static auto last = std::chrono::steady_clock::now();
+        auto now = std::chrono::steady_clock::now();
+        long dt = std::chrono::duration_cast<std::chrono::milliseconds>(now - last).count();
+        last = now;
+        dbg("key ", key.toString(), " dt=", dt, " | ", dbgIC(ic));
+    }
     // Hoàn tác tự sửa chỉ dành cho Backspace NGAY sau khi chốt
     if (!key.check(FcitxKey_BackSpace)) state->canRevert = false;
 
