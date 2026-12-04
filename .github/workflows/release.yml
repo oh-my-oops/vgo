@@ -1,0 +1,28 @@
+name: release
+
+# A new v* tag (made by `scripts/release.sh patch --tag-only`) is built and released on the
+# self-hosted runner on anh's PC: make test → AUR test build → Arch/.deb/.rpm in containers
+# → APK → GitHub Release → pkg.ohmyoops.org (R2). AUR push is off until this PC can SSH to AUR.
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: [self-hosted, home]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Keep android/.gradle, app/build and .cxx between runs so Gradle/CMake build incrementally.
+          clean: false
+      - run: scripts/release.sh --from-tag "$GITHUB_REF_NAME" --no-aur
+        env:
+          GH_TOKEN: ${{ github.token }}
